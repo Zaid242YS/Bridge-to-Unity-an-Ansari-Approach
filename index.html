@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unity Bridge Toolkit</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9', // Sky blue
+                            600: '#0284c7',
+                            900: '#0c4a6e',
+                        },
+                        trust: {
+                            light: '#ccfbf1',
+                            DEFAULT: '#14b8a6', // Teal
+                            dark: '#0f766e',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+                        'glow': '0 0 15px rgba(14, 165, 233, 0.3)',
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .tool-card {
+            transition: all 0.3s ease;
+        }
+        .tool-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #0ea5e9;
+            cursor: pointer;
+            margin-top: -8px; 
+            box-shadow: 0 2px 6px rgba(14, 165, 233, 0.4);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+        
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <nav class="md:w-64 bg-white border-r border-slate-200 flex flex-col justify-between z-20 shadow-soft">
+        <div>
+            <div class="p-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-trust-DEFAULT flex items-center justify-center text-white shadow-glow">
+                    <i class="ph ph-bridge text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-800 text-lg leading-tight">Unity Bridge</h1>
+                    <p class="text-xs text-slate-500 font-medium">Toolkit v2.0</p>
+                </div>
+            </div>
+
+            <div class="px-4 space-y-1 mt-4">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-brand-600 bg-brand-50 transition-colors">
+                    <i class="ph ph-squares-four text-lg"></i>
+                    Dashboard
+                </button>
+                <button onclick="switchTab('cards')" id="nav-cards" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="ph ph-cards text-lg"></i>
+                    Connection Cards
+                </button>
+                <button onclick="switchTab('resolution')" id="nav-resolution" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="ph ph-handshake text-lg"></i>
+                    Resolution Path
+                </button>
+                <button onclick="switchTab('timer')" id="nav-timer" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="ph ph-hourglass-high text-lg"></i>
+                    Active Listening
+                </button>
+                <button onclick="switchTab('pulse')" id="nav-pulse" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="ph ph-chart-bar-horizontal text-lg"></i>
+                    Trust Pulse
+                </button>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <div class="bg-slate-900 rounded-xl p-4 text-white relative overflow-hidden group cursor-pointer">
+                <div class="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <i class="ph ph-quote text-6xl"></i>
+                </div>
+                <p class="text-xs text-slate-400 mb-1">Daily Wisdom</p>
+                <p class="text-sm font-medium leading-relaxed">"Trust is the glue of life. It's the most essential ingredient in effective communication."</p>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 bg-slate-50 relative overflow-y-auto h-screen w-full">
+        <!-- Header Mobile -->
+        <div class="md:hidden bg-white border-b border-slate-200 p-4 flex items-center justify-between sticky top-0 z-10">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center text-white">
+                    <i class="ph ph-bridge text-lg"></i>
+                </div>
+                <span class="font-bold text-slate-800">Unity Bridge</span>
+            </div>
+            <button class="text-slate-500"><i class="ph ph-list text-2xl"></i></button>
+        </div>
+
+        <div class="max-w-5xl mx-auto p-6 md:p-10 pb-20">
+            
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="view-section animate-fade-in block">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-800 mb-2">Welcome to the Bridge</h2>
+                    <p class="text-slate-500">Select a tool designed to foster connection and understanding.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Tool 1 -->
+                    <div onclick="switchTab('cards')" class="tool-card bg-white p-6 rounded-2xl border border-slate-100 shadow-soft cursor-pointer group">
+                        <div class="w-12 h-12 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i class="ph ph-cards text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">Connection Cards</h3>
+                        <p class="text-slate-500 text-sm mb-4">Break the ice with thoughtful questions designed to build empathy and understanding.</p>
+                        <span class="text-purple-600 text-sm font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
+                            Open Tool <i class="ph ph-arrow-right"></i>
+                        </span>
+                    </div>
+
+                    <!-- Tool 2 -->
+                    <div onclick="switchTab('resolution')" class="tool-card bg-white p-6 rounded-2xl border border-slate-100 shadow-soft cursor-pointer group">
+                        <div class="w-12 h-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i class="ph ph-handshake text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">Resolution Path</h3>
+                        <p class="text-slate-500 text-sm mb-4">A guided framework to construct "I-Statements" and de-escalate conflicts effectively.</p>
+                        <span class="text-brand-600 text-sm font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
+                            Open Tool <i class="ph ph-arrow-right"></i>
+                        </span>
+                    </div>
+
+                    <!-- Tool 3 -->
+                    <div onclick="switchTab('timer')" class="tool-card bg-white p-6 rounded-2xl border border-slate-100 shadow-soft cursor-pointer group">
+                        <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i class="ph ph-hourglass-high text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">Active Listening</h3>
+                        <p class="text-slate-500 text-sm mb-4">Ensure everyone is heard with a structured speaking timer and turn-taking system.</p>
+                        <span class="text-amber-600 text-sm font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
+                            Open Tool <i class="ph ph-arrow-right"></i>
+                        </span>
+                    </div>
+
+                    <!-- Tool 4 -->
+                    <div onclick="switchTab('pulse')" class="tool-card bg-white p-6 rounded-2xl border border-slate-100 shadow-soft cursor-pointer group">
+                        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <i class="ph ph-chart-bar-horizontal text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">Trust Pulse</h3>
+                        <p class="text-slate-500 text-sm mb-4">Visualize the team's current sentiment on key pillars like psychological safety and clarity.</p>
+                        <span class="text-emerald-600 text-sm font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
+                            Open Tool <i class="ph ph-arrow-right"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: CONNECTION CARDS -->
+            <div id="view-cards" class="view-section hidden animate-fade-in">
+                <header class="mb-6 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Connection Cards</h2>
+                        <p class="text-slate-500">Click the card to draw a new question.</p>
+                    </div>
+                </header>
+
+                <div class="flex flex-col items-center justify-center py-10">
+                    <div id="card-display" class="relative w-full max-w-lg h-80 perspective cursor-pointer" onclick="flipCard()">
+                        <div class="relative w-full h-full duration-700 preserve-3d transition-transform transform shadow-2xl rounded-2xl" id="card-inner">
+                            <!-- Front -->
+                            <div class="absolute w-full h-full backface-hidden bg-gradient-to-br from-brand-500 to-brand-600 rounded-2xl flex flex-col items-center justify-center text-white p-8">
+                                <i class="ph ph-sparkle text-6xl mb-4 opacity-50"></i>
+                                <h3 class="text-2xl font-bold text-center">Tap to Reveal</h3>
+                                <p class="text-brand-100 mt-2">Question #<span id="q-num">1</span></p>
+                            </div>
+                            <!-- Back -->
+                            <div class="absolute w-full h-full backface-hidden my-rotate-y-180 bg-white border border-slate-100 rounded-2xl flex flex-col items-center justify-center text-slate-800 p-10 text-center shadow-lg">
+                                <span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6" id="card-category">Deep Dive</span>
+                                <p class="text-2xl font-medium leading-relaxed" id="card-question">What is a challenge you faced this year that made you stronger?</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-12 flex gap-4">
+                        <button onclick="flipCard()" class="px-6 py-3 bg-slate-900 text-white rounded-lg font-medium hover:bg-slate-800 transition shadow-lg shadow-slate-300/50">
+                            Next Question
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: RESOLUTION PATH -->
+            <div id="view-resolution" class="view-section hidden animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800">Resolution Path</h2>
+                    <p class="text-slate-500">Construct non-violent communication statements to address conflict safely.</p>
+                </header>
+
+                <div class="grid lg:grid-cols-2 gap-8">
+                    <!-- Form -->
+                    <div class="bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">1. Observation (The "When")</label>
+                                <p class="text-xs text-slate-500 mb-2">State the facts without judgment.</p>
+                                <textarea id="input-when" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none transition" rows="2" placeholder="E.g., When I didn't receive the report on Friday..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">2. Feeling (The "I feel")</label>
+                                <p class="text-xs text-slate-500 mb-2">Express your emotion, not your thought.</p>
+                                <select id="input-feel" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none transition">
+                                    <option value="" disabled selected>Select an emotion...</option>
+                                    <option value="anxious">Anxious</option>
+                                    <option value="overwhelmed">Overwhelmed</option>
+                                    <option value="confused">Confused</option>
+                                    <option value="frustrated">Frustrated</option>
+                                    <option value="disappointed">Disappointed</option>
+                                    <option value="concerned">Concerned</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">3. Need (The "Because I need")</label>
+                                <p class="text-xs text-slate-500 mb-2">Connect the feeling to your need.</p>
+                                <textarea id="input-need" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none transition" rows="2" placeholder="E.g., because I need to have time to review it before the client meeting..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">4. Request (The "Would you")</label>
+                                <p class="text-xs text-slate-500 mb-2">A concrete, positive action.</p>
+                                <textarea id="input-request" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none transition" rows="2" placeholder="E.g., Would you be willing to send updates 24 hours in advance?"></textarea>
+                            </div>
+                            <button onclick="generateScript()" class="w-full py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 transition shadow-lg shadow-brand-200">Generate Script</button>
+                        </div>
+                    </div>
+
+                    <!-- Output -->
+                    <div class="bg-gradient-to-br from-slate-900 to-slate-800 p-8 rounded-2xl shadow-xl text-white flex flex-col justify-center">
+                        <div class="mb-6">
+                            <span class="bg-white/10 text-white/80 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Your Script</span>
+                        </div>
+                        <div id="script-output" class="text-lg md:text-xl font-light leading-relaxed italic opacity-90">
+                            "Complete the form on the left to generate your conflict resolution script."
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-white/10 flex justify-between items-center">
+                            <p class="text-sm text-slate-400">Remember: Tone accounts for 38% of communication.</p>
+                            <button onclick="copyScript()" class="text-brand-300 hover:text-white transition" title="Copy to clipboard"><i class="ph ph-copy text-xl"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: LISTENING TIMER -->
+            <div id="view-timer" class="view-section hidden animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800">Active Listening Timer</h2>
+                    <p class="text-slate-500">Structure conversations to ensure equal speaking time and interrupt-free listening.</p>
+                </header>
+
+                <div class="max-w-2xl mx-auto">
+                    <!-- Timer Display -->
+                    <div class="bg-white rounded-3xl p-10 text-center shadow-soft border border-slate-100 relative overflow-hidden">
+                        
+                        <!-- Mode Selector -->
+                        <div class="flex justify-center gap-2 mb-8">
+                            <button onclick="setTimerDuration(1)" class="px-4 py-1 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition">1 Min</button>
+                            <button onclick="setTimerDuration(2)" class="px-4 py-1 rounded-full text-sm font-medium bg-brand-100 text-brand-700">2 Min</button>
+                            <button onclick="setTimerDuration(5)" class="px-4 py-1 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition">5 Min</button>
+                        </div>
+
+                        <div class="relative z-10">
+                            <div class="text-7xl font-mono font-bold text-slate-800 mb-2 tracking-tighter" id="timer-display">02:00</div>
+                            <p class="text-slate-400 uppercase tracking-widest text-sm font-semibold" id="timer-status">Ready to Start</p>
+                        </div>
+
+                        <!-- Progress Ring Background (CSS Visual only for simplicity) -->
+                        <div class="absolute bottom-0 left-0 h-1 bg-brand-500 transition-all duration-1000" style="width: 100%" id="timer-progress"></div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="flex justify-center gap-4 mt-8">
+                        <button onclick="toggleTimer()" id="btn-start" class="w-16 h-16 rounded-full bg-brand-600 text-white flex items-center justify-center text-2xl hover:bg-brand-700 transition shadow-lg shadow-brand-200 transform active:scale-95">
+                            <i class="ph ph-play-fill" id="icon-play"></i>
+                        </button>
+                        <button onclick="resetTimer()" class="w-16 h-16 rounded-full bg-white text-slate-600 border border-slate-200 flex items-center justify-center text-2xl hover:bg-slate-50 transition shadow-sm transform active:scale-95">
+                            <i class="ph ph-arrow-counter-clockwise"></i>
+                        </button>
+                    </div>
+
+                    <!-- Guidelines -->
+                    <div class="mt-10 grid grid-cols-2 gap-4">
+                        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                            <div class="flex items-center gap-2 text-emerald-700 font-bold mb-2">
+                                <i class="ph ph-ear"></i> Listener
+                            </div>
+                            <p class="text-sm text-emerald-800">Do not interrupt. Focus on understanding, not responding. Validate their feelings.</p>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                            <div class="flex items-center gap-2 text-blue-700 font-bold mb-2">
+                                <i class="ph ph-microphone"></i> Speaker
+                            </div>
+                            <p class="text-sm text-blue-800">Speak from your own experience using "I" statements. Be honest but kind.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: TRUST PULSE -->
+            <div id="view-pulse" class="view-section hidden animate-fade-in">
+                <header class="mb-8 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Trust Pulse</h2>
+                        <p class="text-slate-500">Rate the current state of the team. Screenshots can be anonymous.</p>
+                    </div>
+                    <button onclick="resetPulse()" class="text-sm text-brand-600 font-medium hover:underline">Reset All</button>
+                </header>
+
+                <div class="space-y-8 max-w-3xl mx-auto">
+                    
+                    <!-- Metric 1 -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between mb-4">
+                            <label class="font-bold text-slate-700">Psychological Safety</label>
+                            <span class="text-brand-600 font-mono font-bold" id="val-safety">50%</span>
+                        </div>
+                        <input type="range" min="0" max="100" value="50" class="w-full" oninput="updatePulse('safety', this.value)">
+                        <div class="flex justify-between mt-2 text-xs text-slate-400">
+                            <span>Guarded</span>
+                            <span>Open & Vulnerable</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 2 -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between mb-4">
+                            <label class="font-bold text-slate-700">Role Clarity</label>
+                            <span class="text-purple-600 font-mono font-bold" id="val-clarity">50%</span>
+                        </div>
+                        <input type="range" min="0" max="100" value="50" class="w-full" oninput="updatePulse('clarity', this.value)">
+                        <div class="flex justify-between mt-2 text-xs text-slate-400">
+                            <span>Confused</span>
+                            <span>Crystal Clear</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 3 -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between mb-4">
+                            <label class="font-bold text-slate-700">Feedback Quality</label>
+                            <span class="text-amber-600 font-mono font-bold" id="val-feedback">50%</span>
+                        </div>
+                        <input type="range" min="0" max="100" value="50" class="w-full" oninput="updatePulse('feedback', this.value)">
+                        <div class="flex justify-between mt-2 text-xs text-slate-400">
+                            <span>Vague/Absent</span>
+                            <span>Constructive</span>
+                        </div>
+                    </div>
+
+                    <!-- Summary Chart (Visual only) -->
+                    <div class="mt-8 p-6 bg-slate-900 rounded-2xl text-white">
+                        <h3 class="font-bold mb-4 flex items-center gap-2"><i class="ph ph-lightning"></i> Pulse Analysis</h3>
+                        <div class="h-4 bg-white/10 rounded-full overflow-hidden flex">
+                            <div id="bar-safety" class="bg-brand-500 h-full transition-all duration-500" style="width: 33%"></div>
+                            <div id="bar-clarity" class="bg-purple-500 h-full transition-all duration-500" style="width: 33%"></div>
+                            <div id="bar-feedback" class="bg-amber-500 h-full transition-all duration-500" style="width: 34%"></div>
+                        </div>
+                        <div class="flex justify-between mt-3 text-xs text-slate-400">
+                            <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-brand-500"></div> Safety</div>
+                            <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-purple-500"></div> Clarity</div>
+                            <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-amber-500"></div> Feedback</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- NAVIGATION LOGIC ---
+        function switchTab(tabId) {
+            // Update Navigation Styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-brand-600', 'bg-brand-50');
+                btn.classList.add('text-slate-600');
+                
+                if(btn.id === `nav-${tabId}`) {
+                    btn.classList.add('text-brand-600', 'bg-brand-50');
+                    btn.classList.remove('text-slate-600');
+                }
+            });
+
+            // Show/Hide Sections
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+        }
+
+        // --- CONNECTION CARDS LOGIC ---
+        const questions = [
+            { t: "Deep Dive", q: "What is a challenge you faced this year that made you stronger?" },
+            { t: "Fun", q: "If you could instantly master any skill, what would it be?" },
+            { t: "Work Style", q: "What is the best way to give you feedback?" },
+            { t: "Values", q: "Who is a mentor you admire and why?" },
+            { t: "Team", q: "What is one thing our team should start doing?" },
+            { t: "Personal", q: "What is a small thing that makes your day better?" },
+            { t: "Future", q: "Where do you see yourself in 3 years?" },
+            { t: "Gratitude", q: "Name one person in this room you are grateful for and why." }
+        ];
+
+        let isFlipped = false;
+
+        function flipCard() {
+            const cardInner = document.getElementById('card-inner');
+            const qNum = document.getElementById('q-num');
+            
+            if (!isFlipped) {
+                // Flip to back
+                cardInner.classList.add('my-rotate-y-180');
+                isFlipped = true;
+            } else {
+                // Flip to front (reset) first, then change content after delay
+                cardInner.classList.remove('my-rotate-y-180');
+                isFlipped = false;
+                
+                // Wait for flip to close before updating content
+                setTimeout(() => {
+                    const randomQ = questions[Math.floor(Math.random() * questions.length)];
+                    document.getElementById('card-category').innerText = randomQ.t;
+                    document.getElementById('card-question').innerText = randomQ.q;
+                    qNum.innerText = Math.floor(Math.random() * 99) + 1;
+                    
+                    // Auto flip back open for smooth UX
+                    setTimeout(() => {
+                        cardInner.classList.add('my-rotate-y-180');
+                        isFlipped = true;
+                    }, 200);
+                }, 700);
+            }
+        }
+
+        // --- RESOLUTION PATH LOGIC ---
+        function generateScript() {
+            const when = document.getElementById('input-when').value || "[Describe the situation]";
+            const feel = document.getElementById('input-feel').value || "[Emotion]";
+            const need = document.getElementById('input-need').value || "[Requirement]";
+            const request = document.getElementById('input-request').value || "[Action]";
+
+            const script = `When ${when}, I feel ${feel}, because I need ${need}. Would you be willing to ${request}?`;
+            
+            const output = document.getElementById('script-output');
+            output.innerText = `"${script}"`;
+            output.classList.remove('italic', 'opacity-90');
+            output.classList.add('font-medium');
+        }
+
+        function copyScript() {
+            const text = document.getElementById('script-output').innerText.replace(/"/g, "");
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Script copied to clipboard!");
+            });
+        }
+
+        // --- TIMER LOGIC ---
+        let timerInterval;
+        let timeLeft = 120; // 2 minutes default
+        let isRunning = false;
+        let totalTime = 120;
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function setTimerDuration(minutes) {
+            resetTimer();
+            timeLeft = minutes * 60;
+            totalTime = timeLeft;
+            document.getElementById('timer-display').innerText = formatTime(timeLeft);
+        }
+
+        function toggleTimer() {
+            const icon = document.getElementById('icon-play');
+            const status = document.getElementById('timer-status');
+            const btn = document.getElementById('btn-start');
+
+            if (isRunning) {
+                // Pause
+                clearInterval(timerInterval);
+                icon.classList.remove('ph-pause-fill');
+                icon.classList.add('ph-play-fill');
+                status.innerText = "Paused";
+                btn.classList.remove('bg-amber-500');
+                btn.classList.add('bg-brand-600');
+                isRunning = false;
+            } else {
+                // Start
+                isRunning = true;
+                icon.classList.remove('ph-play-fill');
+                icon.classList.add('ph-pause-fill');
+                status.innerText = "Listening...";
+                status.classList.add('text-brand-600');
+                
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        document.getElementById('timer-display').innerText = formatTime(timeLeft);
+                        
+                        // Update progress bar width
+                        const percent = (timeLeft / totalTime) * 100;
+                        document.getElementById('timer-progress').style.width = `${percent}%`;
+
+                    } else {
+                        clearInterval(timerInterval);
+                        status.innerText = "Time's Up!";
+                        isRunning = false;
+                        icon.classList.remove('ph-pause-fill');
+                        icon.classList.add('ph-play-fill');
+                        // Play sound or visual cue here
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timeLeft = totalTime;
+            document.getElementById('timer-display').innerText = formatTime(timeLeft);
+            document.getElementById('timer-progress').style.width = '100%';
+            document.getElementById('timer-status').innerText = "Ready";
+            document.getElementById('icon-play').classList.remove('ph-pause-fill');
+            document.getElementById('icon-play').classList.add('ph-play-fill');
+        }
+
+        // --- PULSE LOGIC ---
+        function updatePulse(type, value) {
+            document.getElementById(`val-${type}`).innerText = `${value}%`;
+            
+            // Normalize for visual bar chart (simple average logic for demo)
+            // In a real app, this would be complex math. Here we just update the specific bar width relative to container
+            // For simplicity in this demo, we just change opacity or color intensity
+        }
+
+        function resetPulse() {
+            ['safety', 'clarity', 'feedback'].forEach(type => {
+                document.getElementById(`val-${type}`).innerText = "50%";
+                // Reset slider (need to select input)
+                // This is a basic reset for the demo
+            });
+        }
+
+        // Custom Tailwind CSS for Card Flip
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .perspective { perspective: 1000px; }
+            .preserve-3d { transform-style: preserve-3d; }
+            .backface-hidden { backface-visibility: hidden; }
+            .my-rotate-y-180 { transform: rotateY(180deg); }
+        `;
+        document.head.appendChild(style);
+
+    </script>
+</body>
+</html>
